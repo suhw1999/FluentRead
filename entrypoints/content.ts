@@ -7,6 +7,7 @@ import { config, configReady } from "@/entrypoints/utils/config";
 import { mountFloatingBall, unmountFloatingBall, toggleFloatingBallPosition } from "@/entrypoints/utils/floatingBall";
 import { mountSelectionTranslator, unmountSelectionTranslator } from "@/entrypoints/utils/selectionTranslator";
 import { cancelAllTranslations, translateText } from "@/entrypoints/utils/translateApi";
+import { getInputBoxService } from "@/entrypoints/utils/serviceSelector";
 import { createApp } from 'vue';
 import TranslationStatus from '@/components/TranslationStatus.vue';
 import { mountNewApiComponent } from "@/entrypoints/utils/newApi";
@@ -917,29 +918,7 @@ function addInputBoxAnimation(element: HTMLElement, animationType: 'translating'
     }
 }
 
-/**
- * 专门用于输入框翻译的微软翻译函数（不使用缓存）
- * 通过background脚本调用，避免Firefox的CORS问题
- */
-async function translateWithMicrosoft(text: string, targetLang: string): Promise<string> {
-    try {
-        // 发送消息给background脚本进行翻译
-        const result = await browser.runtime.sendMessage({
-            type: 'inputBoxTranslation',
-            text: text,
-            targetLang: targetLang
-        });
-        
-        if (result && result.success) {
-            return result.translatedText;
-        } else {
-            throw new Error(result?.error || '微软翻译失败');
-        }
-    } catch (error) {
-        console.error('微软翻译请求失败:', error);
-        throw error;
-    }
-}
+
 
 /**
  * 处理输入框翻译
@@ -963,19 +942,22 @@ async function handleInputBoxTranslation(element: HTMLElement): Promise<void> {
         
         // 显示翻译中的动画和提示
         addInputBoxAnimation(element, 'translating');
-        tooltip = createTranslationTooltip(element, '微软翻译中', 'translating');
-        
+        tooltip = createTranslationTooltip(element, '翻译中', 'translating');
+
         try {
-            // 直接调用微软翻译API，不使用缓存
-            const translatedText = await translateWithMicrosoft(cleanedText, config.inputBoxTranslationTarget);
-            
+            // 使用统一的翻译API，指定输入框翻译服务，不使用缓存
+            const translatedText = await translateText(cleanedText, document.title, {
+                service: getInputBoxService(),
+                useCache: false  // 输入框翻译不使用缓存，确保每次都是最新翻译
+            });
+
             if (translatedText && translatedText !== cleanedText) {
                 // 移除翻译中的动画
                 element.classList.remove('fluent-input-translating');
-                
+
                 // 设置翻译结果
                 setInputBoxText(element, translatedText);
-                
+
                 // 显示成功动画和提示
                 addInputBoxAnimation(element, 'success');
                 removeExistingTooltip();
@@ -992,8 +974,8 @@ async function handleInputBoxTranslation(element: HTMLElement): Promise<void> {
             element.classList.remove('fluent-input-translating');
             addInputBoxAnimation(element, 'error');
             removeExistingTooltip();
-            tooltip = createTranslationTooltip(element, '微软翻译失败', 'error');
-            console.error('微软翻译失败:', translationError);
+            tooltip = createTranslationTooltip(element, '翻译失败', 'error');
+            console.error('翻译失败:', translationError);
         }
         
         // 自动隐藏提示

@@ -5,52 +5,7 @@ import {CONTEXT_MENU_IDS} from "@/entrypoints/utils/constant";
 // 翻译状态管理
 let translationStateMap = new Map<number, boolean>(); // tabId -> isTranslated
 
-/**
- * 在background脚本中调用微软翻译API（避免Firefox CORS问题）
- */
-async function translateWithMicrosoftInBackground(text: string, targetLang: string): Promise<string> {
-    try {
-        // 获取微软翻译的JWT令牌
-        const jwtToken = await refreshMicrosoftTokenInBackground();
-        
-        // 调用微软翻译API
-        const response = await fetch(`https://api-edge.cognitive.microsofttranslator.com/translate?from=&to=${targetLang}&api-version=3.0&includeSentenceLength=true&textType=html`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + jwtToken
-            },
-            body: JSON.stringify([{Text: text}])
-        });
 
-        if (response.ok) {
-            const result = await response.json();
-            return result[0].translations[0].text;
-        } else {
-            throw new Error(`微软翻译失败: ${response.status} ${response.statusText}`);
-        }
-    } catch (error) {
-        console.error('微软翻译请求失败:', error);
-        throw error;
-    }
-}
-
-/**
- * 在background脚本中刷新微软翻译令牌
- */
-async function refreshMicrosoftTokenInBackground(): Promise<string> {
-    try {
-        const response = await fetch("https://edge.microsoft.com/translate/auth");
-        if (response.ok) {
-            return await response.text();
-        } else {
-            throw new Error(`获取微软翻译令牌失败: ${response.status} ${response.statusText}`);
-        }
-    } catch (error) {
-        console.error('获取微软翻译令牌失败:', error);
-        throw error;
-    }
-}
 
 export default defineBackground({
     persistent: {
@@ -161,19 +116,53 @@ export default defineBackground({
         browser.runtime.onMessage.addListener((message: any) => {
             return new Promise(async (resolve, reject) => {
                 try {
-                    // 处理输入框翻译请求
-                    if (message.type === 'inputBoxTranslation') {
-                        const translatedText = await translateWithMicrosoftInBackground(message.text, message.targetLang);
-                        resolve({ success: true, translatedText });
+                    const serviceToUse = message.service || config.service;
+
+                    if (!serviceToUse || !_service[serviceToUse]) {
+                        console.error('[Background] 无效的翻译服务:', serviceToUse);
+                        reject(new Error(`无效的翻译服务: ${serviceToUse}`));
                         return;
                     }
-                    
-                    // 处理普通翻译请求
-                    _service[config.service](message)
-                        .then(resp => resolve(resp))    // 成功
-                        .catch(error => reject(error)); // 失败
+
+                    if (!message.origin) {
+                        console.error('[Background] 翻译消息缺少 origin 参数');
+                        reject(new Error('翻译消息缺少必要参数'));
+                        return;
+                    }
+
+                    // 动态组装服务配置
+                    const serviceConfig = {
+                        ...message, // 原始消息内容
+                        from: config.from,
+                        to: config.to,
+                        // 根据 serviceToUse 获取特定配置
+                        token: config.token[serviceToUse],
+                        model: config.model[serviceToUse],
+                        customModel: config.customModel[serviceToUse],
+                        robot_id: config.robot_id[serviceToUse],
+                        proxy: config.proxy[serviceToUse],
+                        system_role: config.system_role[serviceToUse],
+                        user_role: config.user_role[serviceToUse],
+                        // 全局配置
+                        ak: config.ak,
+                        sk: config.sk,
+                        youdaoAppKey: config.youdaoAppKey,
+                        youdaoAppSecret: config.youdaoAppSecret,
+                        tencentSecretId: config.tencentSecretId,
+                        tencentSecretKey: config.tencentSecretKey,
+                        custom: config.custom,
+                        deeplx: config.deeplx,
+                        newApiUrl: config.newApiUrl,
+                        azureOpenaiEndpoint: config.azureOpenaiEndpoint,
+                    };
+
+                    // 调用服务
+                    _service[serviceToUse](serviceConfig)
+                        .then(resp => resolve(resp))
+                        .catch(error => reject(error));
                 } catch (error) {
-                    resolve({ success: false, error: error instanceof Error ? error.message : String(error) });
+                    console.error('[Background] 翻译请求处理失败:', error);
+                    reject(error);
                 }
             });
         });

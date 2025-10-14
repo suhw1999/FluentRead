@@ -8,6 +8,7 @@ import { detectlang, throttle } from "@/entrypoints/utils/common";
 import { getMainDomain, replaceCompatFn } from "@/entrypoints/main/compat";
 import { config } from "@/entrypoints/utils/config";
 import { translateText, cancelAllTranslations } from '@/entrypoints/utils/translateApi';
+import { getHoverService, getFullPageService } from '@/entrypoints/utils/serviceSelector';
 
 let hoverTimer: any; // 鼠标悬停计时器
 let htmlSet = new Set(); // 防抖
@@ -117,9 +118,9 @@ export function autoTranslateEnglishPage() {
                 node.setAttribute(TRANSLATED_ATTR, 'true');
 
                 if (config.display === styles.bilingualTranslation) {
-                    handleBilingualTranslation(node, false);
+                    handleBilingualTranslation(node, false, true); // 第三个参数表示是全文翻译
                 } else {
-                    handleSingleTranslation(node, false);
+                    handleSingleTranslation(node, false, true); // 第三个参数表示是全文翻译
                 }
 
                 // 停止观察该节点
@@ -189,7 +190,7 @@ export function handleTranslation(mouseX: number, mouseY: number, delayTime: num
 }
 
 // 双语翻译
-export function handleBilingualTranslation(node: any, slide: boolean) {
+export function handleBilingualTranslation(node: any, slide: boolean, isFullPage: boolean = false) {
     let nodeOuterHTML = node.outerHTML;
     // 如果已经翻译过，250ms 后删除翻译结果
     let bilingualNode = searchClassName(node, 'fluent-read-bilingual');
@@ -221,12 +222,12 @@ export function handleBilingualTranslation(node: any, slide: boolean) {
         return;
     }
 
-    // 翻译
-    bilingualTranslate(node, nodeOuterHTML);
+    // 翻译，根据场景选择服务
+    bilingualTranslate(node, nodeOuterHTML, isFullPage);
 }
 
 // 单语翻译
-export function handleSingleTranslation(node: any, slide: boolean) {
+export function handleSingleTranslation(node: any, slide: boolean, isFullPage: boolean = false) {
     let nodeOuterHTML = node.outerHTML;
     let outerHTMLCache = cache.localGet(node.outerHTML);
 
@@ -247,18 +248,22 @@ export function handleSingleTranslation(node: any, slide: boolean) {
         return;
     }
 
-    singleTranslate(node);
+    // 根据场景选择服务
+    singleTranslate(node, isFullPage);
 }
 
 
-function bilingualTranslate(node: any, nodeOuterHTML: any) {
+function bilingualTranslate(node: any, nodeOuterHTML: any, isFullPage: boolean = false) {
     if (detectlang(node.textContent.replace(/[\s\u3000]/g, '')) === config.to) return;
 
     let origin = node.textContent;
     let spinner = insertLoadingSpinner(node);
-    
-    // 使用队列管理的翻译API
-    translateText(origin, document.title)
+
+    // 根据场景选择服务：全文翻译或鼠标悬浮翻译
+    const serviceToUse = isFullPage ? getFullPageService() : getHoverService();
+
+    // 使用队列管理的翻译API，指定对应场景的翻译服务
+    translateText(origin, document.title, { service: serviceToUse })
         .then((text: string) => {
             spinner.remove();
             htmlSet.delete(nodeOuterHTML);
@@ -271,25 +276,29 @@ function bilingualTranslate(node: any, nodeOuterHTML: any) {
 }
 
 
-export function singleTranslate(node: any) {
+export function singleTranslate(node: any, isFullPage: boolean = false) {
     if (detectlang(node.textContent.replace(/[\s\u3000]/g, '')) === config.to) return;
 
-    let origin = servicesType.isMachine(config.service) ? node.innerHTML : LLMStandardHTML(node);
+    // 根据场景选择服务：全文翻译或鼠标悬浮翻译
+    const serviceToUse = isFullPage ? getFullPageService() : getHoverService();
+
+    // 根据实际使用的服务判断是否为机器翻译
+    let origin = servicesType.isMachine(serviceToUse) ? node.innerHTML : LLMStandardHTML(node);
     let spinner = insertLoadingSpinner(node);
-    
-    // 使用队列管理的翻译API
-    translateText(origin, document.title)
+
+    // 使用队列管理的翻译API，指定对应场景的翻译服务
+    translateText(origin, document.title, { service: serviceToUse })
         .then((text: string) => {
             spinner.remove();
-            
+
             text = beautyHTML(text);
-            
+
             if (!text || origin === text) return;
-            
+
             let oldOuterHtml = node.outerHTML;
             node.innerHTML = text;
             let newOuterHtml = node.outerHTML;
-            
+
             // 缓存翻译结果
             cache.localSetDual(oldOuterHtml, newOuterHtml);
             cache.set(htmlSet, newOuterHtml, 250);

@@ -594,6 +594,568 @@
           </el-col>
         </el-row>
 
+        <!-- 场景化翻译服务配置 -->
+        <el-row class="margin-bottom margin-left-2em">
+          <el-col :span="24">
+            <el-divider content-position="center">场景化翻译服务</el-divider>
+          </el-col>
+        </el-row>
+
+        <!-- 鼠标悬浮翻译专用服务 -->
+        <el-row class="margin-bottom margin-left-2em">
+          <el-col :span="20" class="lightblue rounded-corner">
+            <el-tooltip class="box-item" effect="dark"
+                        content="开启后可为鼠标悬浮翻译单独配置翻译服务，未开启时使用默认翻译服务"
+                        placement="top-start" :show-after="500">
+              <span class="popup-text popup-vertical-left">鼠标悬浮翻译专用服务<el-icon class="icon-margin">
+                  <ChatDotRound />
+                </el-icon></span>
+            </el-tooltip>
+          </el-col>
+          <el-col :span="4" class="flex-end">
+            <el-switch v-model="config.enableCustomHoverService" inline-prompt active-text="启用" inactive-text="禁用"/>
+          </el-col>
+        </el-row>
+
+        <el-row v-show="config.enableCustomHoverService" class="margin-bottom margin-left-2em">
+          <el-col :span="12" class="lightblue rounded-corner">
+            <span class="popup-text popup-vertical-left">翻译服务</span>
+          </el-col>
+          <el-col :span="12">
+            <el-select v-model="config.customHoverService" placeholder="请选择翻译服务">
+              <el-option class="select-left" v-for="item in compute.filteredServices" :key="item.value"
+                         :label="item.label" :value="item.value" :disabled="item.disabled"
+                         :class="{ 'select-divider': item.disabled }" />
+            </el-select>
+          </el-col>
+        </el-row>
+
+        <!-- 鼠标悬浮翻译服务的配置区 -->
+        <template v-if="config.enableCustomHoverService && config.customHoverService">
+          <!-- Token -->
+          <el-row v-show="hoverServiceConfig.showToken" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">API Token</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.token[config.customHoverService]" type="password" show-password
+                        placeholder="请输入API访问令牌" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 模型 -->
+          <el-row v-show="hoverServiceConfig.showModel" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">模型</span>
+            </el-col>
+            <el-col :span="12">
+              <el-select v-model="config.model[config.customHoverService]" placeholder="请选择模型" size="small">
+                <el-option v-for="item in hoverServiceConfig.model" :key="item" :label="item" :value="item" />
+              </el-select>
+            </el-col>
+          </el-row>
+
+          <!-- 自定义模型 -->
+          <el-row v-show="hoverServiceConfig.showCustomModel" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">自定义模型</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.customModel[config.customHoverService]" placeholder="例如：gemma:7b" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- Azure OpenAI 端点 -->
+          <el-row v-show="hoverServiceConfig.showAzureOpenaiEndpoint" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">Azure 端点</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.azureOpenaiEndpoint" placeholder="Azure OpenAI 端点地址" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- DeepLX URL -->
+          <el-row v-show="hoverServiceConfig.showDeepLX" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">服务地址</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.deeplx" placeholder="http://localhost:1188/translate" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 自定义接口 -->
+          <el-row v-show="hoverServiceConfig.showCustom" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">自定义接口</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.custom" placeholder="请输入自定义接口地址" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- New API -->
+          <el-row v-show="hoverServiceConfig.showNewAPI" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">NewAPI接口</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.newApiUrl" placeholder="http://localhost:3000" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 有道翻译 -->
+          <template v-if="hoverServiceConfig.showYoudao">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">App Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.youdaoAppKey" placeholder="有道 AppKey" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">App Secret</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.youdaoAppSecret" type="password" show-password placeholder="有道 AppSecret" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- 腾讯云 -->
+          <template v-if="hoverServiceConfig.showTencent">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret ID</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.tencentSecretId" placeholder="腾讯云 SecretId" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.tencentSecretKey" type="password" show-password placeholder="腾讯云 SecretKey" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- 文心一言 -->
+          <template v-if="hoverServiceConfig.showAkSk">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">API Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.ak" placeholder="请输入Access Key" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.sk" type="password" placeholder="请输入Secret Key" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- Coze Robot ID -->
+          <el-row v-show="hoverServiceConfig.showRobotId" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">机器人ID</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.robot_id[config.customHoverService]" placeholder="请输入Coze机器人ID" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 代理 -->
+          <el-row v-show="hoverServiceConfig.showProxy" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">代理地址</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.proxy[config.customHoverService]" placeholder="默认不使用代理" size="small" />
+            </el-col>
+          </el-row>
+        </template>
+
+        <!-- 全文翻译专用服务 -->
+        <el-row class="margin-bottom margin-left-2em">
+          <el-col :span="20" class="lightblue rounded-corner">
+            <el-tooltip class="box-item" effect="dark"
+                        content="开启后可为全文翻译单独配置翻译服务，未开启时使用默认翻译服务"
+                        placement="top-start" :show-after="500">
+              <span class="popup-text popup-vertical-left">全文翻译专用服务<el-icon class="icon-margin">
+                  <ChatDotRound />
+                </el-icon></span>
+            </el-tooltip>
+          </el-col>
+          <el-col :span="4" class="flex-end">
+            <el-switch v-model="config.enableCustomFullPageService" inline-prompt active-text="启用" inactive-text="禁用"/>
+          </el-col>
+        </el-row>
+
+        <el-row v-show="config.enableCustomFullPageService" class="margin-bottom margin-left-2em">
+          <el-col :span="12" class="lightblue rounded-corner">
+            <span class="popup-text popup-vertical-left">翻译服务</span>
+          </el-col>
+          <el-col :span="12">
+            <el-select v-model="config.customFullPageService" placeholder="请选择翻译服务">
+              <el-option class="select-left" v-for="item in compute.filteredServices" :key="item.value"
+                         :label="item.label" :value="item.value" :disabled="item.disabled"
+                         :class="{ 'select-divider': item.disabled }" />
+            </el-select>
+          </el-col>
+        </el-row>
+
+        <!-- 全文翻译服务的配置区 -->
+        <template v-if="config.enableCustomFullPageService && config.customFullPageService">
+          <!-- Token -->
+          <el-row v-show="fullPageServiceConfig.showToken" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">API Token</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.token[config.customFullPageService]" type="password" show-password
+                        placeholder="请输入API访问令牌" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 模型 -->
+          <el-row v-show="fullPageServiceConfig.showModel" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">模型</span>
+            </el-col>
+            <el-col :span="12">
+              <el-select v-model="config.model[config.customFullPageService]" placeholder="请选择模型" size="small">
+                <el-option v-for="item in fullPageServiceConfig.model" :key="item" :label="item" :value="item" />
+              </el-select>
+            </el-col>
+          </el-row>
+
+          <!-- 自定义模型 -->
+          <el-row v-show="fullPageServiceConfig.showCustomModel" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">自定义模型</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.customModel[config.customFullPageService]" placeholder="例如：gemma:7b" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- Azure OpenAI 端点 -->
+          <el-row v-show="fullPageServiceConfig.showAzureOpenaiEndpoint" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">Azure 端点</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.azureOpenaiEndpoint" placeholder="Azure OpenAI 端点地址" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- DeepLX URL -->
+          <el-row v-show="fullPageServiceConfig.showDeepLX" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">服务地址</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.deeplx" placeholder="http://localhost:1188/translate" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 自定义接口 -->
+          <el-row v-show="fullPageServiceConfig.showCustom" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">自定义接口</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.custom" placeholder="请输入自定义接口地址" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- New API -->
+          <el-row v-show="fullPageServiceConfig.showNewAPI" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">NewAPI接口</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.newApiUrl" placeholder="http://localhost:3000" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 有道翻译 -->
+          <template v-if="fullPageServiceConfig.showYoudao">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">App Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.youdaoAppKey" placeholder="有道 AppKey" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">App Secret</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.youdaoAppSecret" type="password" show-password placeholder="有道 AppSecret" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- 腾讯云 -->
+          <template v-if="fullPageServiceConfig.showTencent">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret ID</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.tencentSecretId" placeholder="腾讯云 SecretId" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.tencentSecretKey" type="password" show-password placeholder="腾讯云 SecretKey" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- 文心一言 -->
+          <template v-if="fullPageServiceConfig.showAkSk">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">API Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.ak" placeholder="请输入Access Key" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.sk" type="password" placeholder="请输入Secret Key" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- Coze Robot ID -->
+          <el-row v-show="fullPageServiceConfig.showRobotId" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">机器人ID</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.robot_id[config.customFullPageService]" placeholder="请输入Coze机器人ID" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 代理 -->
+          <el-row v-show="fullPageServiceConfig.showProxy" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">代理地址</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.proxy[config.customFullPageService]" placeholder="默认不使用代理" size="small" />
+            </el-col>
+          </el-row>
+        </template>
+
+        <!-- 输入框翻译专用服务 -->
+        <el-row class="margin-bottom margin-left-2em">
+          <el-col :span="20" class="lightblue rounded-corner">
+            <el-tooltip class="box-item" effect="dark"
+                        content="推荐为输入框翻译配置高质量的AI服务，获得更准确的翻译结果。未开启时使用默认翻译服务"
+                        placement="top-start" :show-after="500">
+              <span class="popup-text popup-vertical-left">输入框翻译专用服务⭐<el-icon class="icon-margin">
+                  <ChatDotRound />
+                </el-icon></span>
+            </el-tooltip>
+          </el-col>
+          <el-col :span="4" class="flex-end">
+            <el-switch v-model="config.enableCustomInputBoxService" inline-prompt active-text="启用" inactive-text="禁用"/>
+          </el-col>
+        </el-row>
+
+        <el-row v-show="config.enableCustomInputBoxService" class="margin-bottom margin-left-2em">
+          <el-col :span="12" class="lightblue rounded-corner">
+            <span class="popup-text popup-vertical-left">翻译服务</span>
+          </el-col>
+          <el-col :span="12">
+            <el-select v-model="config.customInputBoxService" placeholder="推荐选择AI翻译服务">
+              <el-option class="select-left" v-for="item in compute.filteredServices" :key="item.value"
+                         :label="item.label" :value="item.value" :disabled="item.disabled"
+                         :class="{ 'select-divider': item.disabled }" />
+            </el-select>
+          </el-col>
+        </el-row>
+
+        <!-- 输入框翻译服务的配置区 -->
+        <template v-if="config.enableCustomInputBoxService && config.customInputBoxService">
+          <!-- Token -->
+          <el-row v-show="inputBoxServiceConfig.showToken" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">API Token</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.token[config.customInputBoxService]" type="password" show-password
+                        placeholder="请输入API访问令牌" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 模型 -->
+          <el-row v-show="inputBoxServiceConfig.showModel" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">模型</span>
+            </el-col>
+            <el-col :span="12">
+              <el-select v-model="config.model[config.customInputBoxService]" placeholder="请选择模型" size="small">
+                <el-option v-for="item in inputBoxServiceConfig.model" :key="item" :label="item" :value="item" />
+              </el-select>
+            </el-col>
+          </el-row>
+
+          <!-- 自定义模型 -->
+          <el-row v-show="inputBoxServiceConfig.showCustomModel" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">自定义模型</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.customModel[config.customInputBoxService]" placeholder="例如：gemma:7b" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- Azure OpenAI 端点 -->
+          <el-row v-show="inputBoxServiceConfig.showAzureOpenaiEndpoint" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">Azure 端点</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.azureOpenaiEndpoint" placeholder="Azure OpenAI 端点地址" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- DeepLX URL -->
+          <el-row v-show="inputBoxServiceConfig.showDeepLX" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">服务地址</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.deeplx" placeholder="http://localhost:1188/translate" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 自定义接口 -->
+          <el-row v-show="inputBoxServiceConfig.showCustom" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">自定义接口</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.custom" placeholder="请输入自定义接口地址" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- New API -->
+          <el-row v-show="inputBoxServiceConfig.showNewAPI" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">NewAPI接口</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.newApiUrl" placeholder="http://localhost:3000" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 有道翻译 -->
+          <template v-if="inputBoxServiceConfig.showYoudao">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">App Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.youdaoAppKey" placeholder="有道 AppKey" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">App Secret</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.youdaoAppSecret" type="password" show-password placeholder="有道 AppSecret" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- 腾讯云 -->
+          <template v-if="inputBoxServiceConfig.showTencent">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret ID</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.tencentSecretId" placeholder="腾讯云 SecretId" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.tencentSecretKey" type="password" show-password placeholder="腾讯云 SecretKey" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- 文心一言 -->
+          <template v-if="inputBoxServiceConfig.showAkSk">
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">API Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.ak" placeholder="请输入Access Key" size="small" />
+              </el-col>
+            </el-row>
+            <el-row class="margin-bottom margin-left-3em">
+              <el-col :span="12" class="lightblue rounded-corner">
+                <span class="config-item-label popup-vertical-left">Secret Key</span>
+              </el-col>
+              <el-col :span="12">
+                <el-input v-model="config.sk" type="password" placeholder="请输入Secret Key" size="small" />
+              </el-col>
+            </el-row>
+          </template>
+
+          <!-- Coze Robot ID -->
+          <el-row v-show="inputBoxServiceConfig.showRobotId" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">机器人ID</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.robot_id[config.customInputBoxService]" placeholder="请输入Coze机器人ID" size="small" />
+            </el-col>
+          </el-row>
+
+          <!-- 代理 -->
+          <el-row v-show="inputBoxServiceConfig.showProxy" class="margin-bottom margin-left-3em">
+            <el-col :span="12" class="lightblue rounded-corner">
+              <span class="config-item-label popup-vertical-left">代理地址</span>
+            </el-col>
+            <el-col :span="12">
+              <el-input v-model="config.proxy[config.customInputBoxService]" placeholder="默认不使用代理" size="small" />
+            </el-col>
+          </el-row>
+        </template>
+
         <!-- 配置导入导出 -->
         <el-row class="margin-bottom margin-left-2em">
           <el-col :span="24">
@@ -664,7 +1226,7 @@
 
 // Main 处理配置信息
 import { computed, ref, watch, onUnmounted } from 'vue'
-import { models, options, servicesType, defaultOption } from "../entrypoints/utils/option";
+import { models, options, servicesType, defaultOption, customModelString } from "../entrypoints/utils/option";
 import { Config } from "@/entrypoints/utils/model";
 import { storage } from '@wxt-dev/storage';
 import { ChatDotRound, Refresh, Edit, Upload, Download } from '@element-plus/icons-vue'
@@ -735,7 +1297,14 @@ let compute = ref({
   // 4、是否显示模型
   showModel: computed(() => servicesType.isUseModel(config.value.service)),
   // 5、是否显示token
-  showToken: computed(() => servicesType.isUseToken(config.value.service)),
+  showToken: computed(() => {
+    const service = config.value.service;
+    // Check if the service requires a token and is not one of the services with special key handling
+    return servicesType.isUseToken(service) && 
+           !servicesType.isUseAkSk(service) && 
+           !servicesType.isYoudao(service) && 
+           !servicesType.isTencent(service);
+  }),
   // 6、是否显示 AkSk
   showAkSk: computed(() => servicesType.isUseAkSk(config.value.service)),
   // 6.5、是否显示有道翻译配置
@@ -761,6 +1330,72 @@ let compute = ref({
   // 14、是否显示Azure OpenAI端点配置
   showAzureOpenaiEndpoint: computed(() => servicesType.isAzureOpenai(config.value.service)),
 })
+
+// 鼠标悬浮翻译服务的配置显示控制
+const hoverServiceConfig = computed(() => {
+  const service = config.value.customHoverService;
+  if (!service) return {};
+  return {
+    showToken: servicesType.isUseToken(service),
+    showModel: servicesType.isUseModel(service),
+    showCustomModel: servicesType.isAI(service) && config.value.model[service] === customModelString,
+    showAkSk: servicesType.isUseAkSk(service),
+    showYoudao: servicesType.isYoudao(service),
+    showTencent: servicesType.isTencent(service),
+    showAzureOpenaiEndpoint: servicesType.isAzureOpenai(service),
+    showDeepLX: service === 'deeplx',
+    showCustom: servicesType.isCustom(service),
+    showNewAPI: servicesType.isNewApi(service),
+    showRobotId: servicesType.isCoze(service),
+    showProxy: servicesType.isUseProxy(service),
+    showAI: servicesType.isAI(service),
+    model: models.get(service) || [],
+  };
+});
+
+// 全文翻译服务的配置显示控制
+const fullPageServiceConfig = computed(() => {
+  const service = config.value.customFullPageService;
+  if (!service) return {};
+  return {
+    showToken: servicesType.isUseToken(service),
+    showModel: servicesType.isUseModel(service),
+    showCustomModel: servicesType.isAI(service) && config.value.model[service] === customModelString,
+    showAkSk: servicesType.isUseAkSk(service),
+    showYoudao: servicesType.isYoudao(service),
+    showTencent: servicesType.isTencent(service),
+    showAzureOpenaiEndpoint: servicesType.isAzureOpenai(service),
+    showDeepLX: service === 'deeplx',
+    showCustom: servicesType.isCustom(service),
+    showNewAPI: servicesType.isNewApi(service),
+    showRobotId: servicesType.isCoze(service),
+    showProxy: servicesType.isUseProxy(service),
+    showAI: servicesType.isAI(service),
+    model: models.get(service) || [],
+  };
+});
+
+// 输入框翻译服务的配置显示控制
+const inputBoxServiceConfig = computed(() => {
+  const service = config.value.customInputBoxService;
+  if (!service) return {};
+  return {
+    showToken: servicesType.isUseToken(service),
+    showModel: servicesType.isUseModel(service),
+    showCustomModel: servicesType.isAI(service) && config.value.model[service] === customModelString,
+    showAkSk: servicesType.isUseAkSk(service),
+    showYoudao: servicesType.isYoudao(service),
+    showTencent: servicesType.isTencent(service),
+    showAzureOpenaiEndpoint: servicesType.isAzureOpenai(service),
+    showDeepLX: service === 'deeplx',
+    showCustom: servicesType.isCustom(service),
+    showNewAPI: servicesType.isNewApi(service),
+    showRobotId: servicesType.isCoze(service),
+    showProxy: servicesType.isUseProxy(service),
+    showAI: servicesType.isAI(service),
+    model: models.get(service) || [],
+  };
+});
 
 // 监听主题变化
 watch(() => config.value.theme, (newTheme) => {

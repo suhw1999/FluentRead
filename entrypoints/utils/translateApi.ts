@@ -23,15 +23,29 @@ const isDev = process.env.NODE_ENV === 'development';
  * @returns 翻译结果的Promise
  */
 export async function translateText(origin: string, context: string = document.title, options: TranslateOptions = {}): Promise<string> {
+  // 参数验证
+  if (!origin || typeof origin !== 'string') {
+    console.error('[翻译API] 无效的翻译文本:', origin);
+    return origin || '';
+  }
+
   const {
-    maxRetries = 3, 
-    retryDelay = 1000, 
+    maxRetries = 3,
+    retryDelay = 1000,
     timeout = 45000,
     useCache = config.useCache,
+    service = config.service, // 默认使用配置中的服务
   } = options;
 
+  // 验证服务配置
+  if (!service || service.trim().length === 0) {
+    console.error('[翻译API] 无效的翻译服务配置');
+    return origin;
+  }
+
   // 如果目标语言与当前文本语言相同，直接返回原文
-  if (detectlang(origin.replace(/[\s\u3000]/g, '')) === config.to) {
+  const cleanedOrigin = origin.replace(/[\s\u3000]/g, '');
+  if (cleanedOrigin && detectlang(cleanedOrigin) === config.to) {
     return origin;
   }
 
@@ -56,10 +70,10 @@ export async function translateText(origin: string, context: string = document.t
     // 创建翻译任务
     const translationTask = async (retryCount: number = 0): Promise<string> => {
       try {
-        // 发送翻译请求给background脚本处理
+        // 发送翻译请求给background脚本处理，包含指定的服务
         const result = await Promise.race([
-          browser.runtime.sendMessage({ context, origin }),
-          new Promise<never>((_, reject) => 
+          browser.runtime.sendMessage({ context, origin, service }),
+          new Promise<never>((_, reject) =>
             setTimeout(() => reject(new Error('翻译请求超时')), timeout)
           )
         ]) as string;
@@ -127,4 +141,6 @@ export interface TranslateOptions {
   timeout?: number;
   /** 是否使用缓存 */
   useCache?: boolean;
+  /** 指定使用的翻译服务（如果不指定，使用默认服务） */
+  service?: string;
 } 

@@ -54,6 +54,14 @@ export class Config {
     inputBoxTranslationTrigger: string; // 输入框翻译触发方式
     inputBoxTranslationTarget: string; // 输入框翻译目标语言
 
+    // 场景化翻译服务配置
+    enableCustomHoverService: boolean; // 是否为鼠标悬浮翻译启用专用服务
+    customHoverService: string; // 鼠标悬浮翻译专用服务
+    enableCustomFullPageService: boolean; // 是否为全文翻译启用专用服务
+    customFullPageService: string; // 全文翻译专用服务
+    enableCustomInputBoxService: boolean; // 是否为输入框翻译启用专用服务
+    customInputBoxService: string; // 输入框翻译专用服务
+
     constructor() {
         this.on = true;
         this.autoTranslate = false;
@@ -98,6 +106,14 @@ export class Config {
         this.translationStatus = true; // 默认启用翻译进度面板
         this.inputBoxTranslationTrigger = 'disabled'; // 默认关闭输入框翻译
         this.inputBoxTranslationTarget = 'en'; // 默认翻译成英文
+
+        // 场景化翻译服务配置默认值
+        this.enableCustomHoverService = false; // 默认不启用鼠标悬浮专用服务
+        this.customHoverService = ''; // 默认为空
+        this.enableCustomFullPageService = false; // 默认不启用全文翻译专用服务
+        this.customFullPageService = ''; // 默认为空
+        this.enableCustomInputBoxService = false; // 默认不启用输入框翻译专用服务
+        this.customInputBoxService = ''; // 默认为空
     }
 }
 
