@@ -61,6 +61,7 @@ export class Config {
     customFullPageService: string; // 全文翻译专用服务
     enableCustomInputBoxService: boolean; // 是否为输入框翻译启用专用服务
     customInputBoxService: string; // 输入框翻译专用服务
+    showSponsorInfo: boolean; // 是否显示赞助信息
 
     constructor() {
         this.on = true;
@@ -114,6 +115,7 @@ export class Config {
         this.customFullPageService = ''; // 默认为空
         this.enableCustomInputBoxService = false; // 默认不启用输入框翻译专用服务
         this.customInputBoxService = ''; // 默认为空
+        this.showSponsorInfo = false; // 默认不显示赞助信息
     }
 }
 

@@ -24,6 +24,7 @@
     
     <!-- 赞赏码弹窗 -->
     <div
+      v-if="localConfig.showSponsorInfo"
       title="赞赏作者"
       width="300px"
       align-center

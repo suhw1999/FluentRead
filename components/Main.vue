@@ -482,6 +482,22 @@
           </el-col>
         </el-row>
 
+        <!-- 赞助信息显示设置 -->
+        <el-row class="margin-bottom margin-left-2em">
+          <el-col :span="20" class="lightblue rounded-corner">
+            <el-tooltip class="box-item" effect="dark"
+                        content="赞助信息（默认关）：开启后将在底部显示赞助信息，支持作者继续开发和维护此插件。"
+                        placement="top-start" :show-after="500">
+              <span class="popup-text popup-vertical-left">赞助信息<el-icon class="icon-margin">
+                  <ChatDotRound />
+                </el-icon></span>
+            </el-tooltip>
+          </el-col>
+          <el-col :span="4" class="flex-end">
+            <el-switch v-model="config.showSponsorInfo" inline-prompt active-text="显示" inactive-text="隐藏" />
+          </el-col>
+        </el-row>
+
         <!-- 输入框翻译功能 -->
         <el-row class="margin-bottom margin-left-2em">
           <el-col :span="12" class="lightblue rounded-corner">
